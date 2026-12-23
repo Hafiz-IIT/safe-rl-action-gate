@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this prototype, please cite the repository."
-title: "Safe RL Action Gate"
+title: "Constrained Action Authorization Gate — Software Prototype"
 type: software
 authors:
   - family-names: "Ali"

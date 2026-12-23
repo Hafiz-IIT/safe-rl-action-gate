@@ -1,1 +1,1 @@
-Runtime safety shield for sequential decision systems that allows, substitutes or blocks proposed actions against explicit constraints.
+Deterministic action-constraint gate that allows, substitutes or blocks candidate actions; no RL policy training is implemented.
