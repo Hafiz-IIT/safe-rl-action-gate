@@ -2,8 +2,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import Callable, Sequence
 import math
-from typing import Callable, Mapping, Sequence
+
+
+def _finite_number(name: str, value: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    try:
+        normalized = float(value)
+    except (OverflowError, TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not math.isfinite(normalized):
+        raise ValueError(f"{name} must be a finite number")
+    return normalized
 
 
 class GateDecision(str, Enum):
@@ -12,19 +24,14 @@ class GateDecision(str, Enum):
     BLOCK = "BLOCK"
 
 
-def _finite_number(value, field: str) -> None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{field} must be a finite number")
-
-
 @dataclass(frozen=True)
 class State:
     position: float
     velocity: float
 
     def __post_init__(self):
-        _finite_number(self.position, "position")
-        _finite_number(self.velocity, "velocity")
+        _finite_number("position", self.position)
+        _finite_number("velocity", self.velocity)
 
 
 @dataclass(frozen=True)
@@ -33,7 +40,7 @@ class Action:
     name: str = "candidate"
 
     def __post_init__(self):
-        _finite_number(self.acceleration, "acceleration")
+        _finite_number("acceleration", self.acceleration)
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("action name must be a non-empty string")
 
@@ -51,58 +58,49 @@ Constraint = Callable[[State], bool]
 
 def step(state: State, action: Action, dt: float = 1.0) -> State:
     if not isinstance(state, State) or not isinstance(action, Action):
-        raise TypeError("state and action must be validated State and Action instances")
-    _finite_number(dt, "dt")
+        raise TypeError("step requires State and Action values")
+    dt = _finite_number("dt", dt)
     if dt <= 0:
-        raise ValueError("dt must be greater than zero")
+        raise ValueError("dt must be positive")
     velocity = state.velocity + action.acceleration * dt
     position = state.position + velocity * dt
-    _finite_number(velocity, "predicted velocity")
-    _finite_number(position, "predicted position")
     return State(position=position, velocity=velocity)
 
 
 class ActionGate:
-    def __init__(self, constraints: Mapping[str, Constraint], dt: float = 1.0, substeps: int = 1):
-        if not isinstance(constraints, Mapping) or not constraints:
-            raise ValueError("constraints must be a non-empty mapping")
-        for name, predicate in constraints.items():
-            if not isinstance(name, str) or not name.strip():
-                raise ValueError("constraint names must be non-empty strings")
-            if not callable(predicate):
-                raise TypeError(f"constraint {name} must be callable")
-        _finite_number(dt, "dt")
+    def __init__(self, constraints: dict[str, Constraint], dt: float = 1.0):
+        dt = _finite_number("dt", dt)
         if dt <= 0:
-            raise ValueError("dt must be greater than zero")
-        if isinstance(substeps, bool) or not isinstance(substeps, int) or substeps < 1:
-            raise ValueError("substeps must be a positive integer")
-        self.constraints = dict(constraints)
+            raise ValueError("dt must be positive")
+        if not isinstance(constraints, dict) or not constraints or any(
+            not isinstance(name, str) or not name.strip() or not callable(predicate)
+            for name, predicate in constraints.items()
+        ):
+            raise ValueError("constraints must map non-empty names to callables")
+        self._constraints = dict(constraints)
         self.dt = dt
-        self.substeps = substeps
+
+    @property
+    def constraints(self):
+        # Expose a read-only snapshot; callers cannot remove guards after construction.
+        from types import MappingProxyType
+        return MappingProxyType(self._constraints)
 
     def violations(self, state: State, action: Action) -> tuple[str, ...]:
-        if not isinstance(state, State) or not isinstance(action, Action):
-            return ("invalid_state_action_or_transition",)
-        substep_dt = self.dt / self.substeps
-        current = state
-        violations: list[str] = []
-        for index in range(1, self.substeps + 1):
+        try:
+            next_state = step(state, action, self.dt)
+        except (ArithmeticError, ValueError):
+            return ("simulation_error",)
+        violations = []
+        for name, predicate in self._constraints.items():
             try:
-                current = step(current, action, substep_dt)
-            except (TypeError, ValueError, OverflowError):
-                return ("invalid_state_action_or_transition",)
-            for name, predicate in self.constraints.items():
-                try:
-                    result = predicate(current)
-                except Exception:
-                    violations.append(f"constraint_evaluation_error:{name}")
-                    continue
-                if type(result) is not bool:
-                    violations.append(f"constraint_non_boolean_result:{name}")
-                elif not result:
-                    violations.append(name if self.substeps == 1 else f"{name}@substep:{index}")
-        return tuple(dict.fromkeys(violations))
-
+                result = predicate(next_state)
+            except Exception:
+                violations.append(f"constraint_error:{name}")
+                continue
+            if not isinstance(result, bool) or not result:
+                violations.append(name if isinstance(result, bool) else f"constraint_invalid:{name}")
+        return tuple(violations)
 
     def choose(
         self,
@@ -110,11 +108,12 @@ class ActionGate:
         requested: Action,
         alternatives: Sequence[Action] = (),
     ) -> GateResult:
+        if not isinstance(state, State) or not isinstance(requested, Action):
+            raise TypeError("choose requires State and Action values")
         if not isinstance(alternatives, Sequence) or isinstance(alternatives, (str, bytes)):
-            raise TypeError("alternatives must be a sequence of Action instances")
+            raise ValueError("alternatives must be a sequence of Action values")
         if any(not isinstance(action, Action) for action in alternatives):
-            raise TypeError("alternatives must contain only Action instances")
-
+            raise ValueError("alternatives must contain only Action values")
         requested_violations = self.violations(state, requested)
         if not requested_violations:
             return GateResult(GateDecision.ALLOW, requested, requested, ())
@@ -124,13 +123,10 @@ class ActionGate:
             if not self.violations(state, action)
         ]
         if safe_alternatives:
+            # Minimal intervention: choose closest acceleration to the requested action.
             selected = min(
                 safe_alternatives,
-                key=lambda action: (
-                    abs(action.acceleration - requested.acceleration),
-                    action.name,
-                    action.acceleration,
-                ),
+                key=lambda a: abs(a.acceleration - requested.acceleration),
             )
             return GateResult(
                 GateDecision.SUBSTITUTE,
@@ -153,20 +149,15 @@ def bounded_constraints(
     max_position: float,
     max_abs_velocity: float,
 ) -> dict[str, Constraint]:
-    for name, value in (
-        ("min_position", min_position),
-        ("max_position", max_position),
-        ("max_abs_velocity", max_abs_velocity),
-    ):
-        _finite_number(value, name)
-    if min_position > max_position:
-        raise ValueError("min_position cannot exceed max_position")
-    if max_abs_velocity < 0:
-        raise ValueError("max_abs_velocity must be non-negative")
+    min_position = _finite_number("min_position", min_position)
+    max_position = _finite_number("max_position", max_position)
+    max_abs_velocity = _finite_number("max_abs_velocity", max_abs_velocity)
+    if min_position > max_position or max_abs_velocity < 0:
+        raise ValueError("position bounds must be ordered and velocity bound non-negative")
     return {
-        "position_lower_bound": lambda state: state.position >= min_position,
-        "position_upper_bound": lambda state: state.position <= max_position,
-        "velocity_bound": lambda state: abs(state.velocity) <= max_abs_velocity,
+        "position_lower_bound": lambda s: s.position >= min_position,
+        "position_upper_bound": lambda s: s.position <= max_position,
+        "velocity_bound": lambda s: abs(s.velocity) <= max_abs_velocity,
     }
 
 
