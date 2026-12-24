@@ -12,3 +12,4 @@ authors = [{name = "Syed Hafiz Ali"}]
 
 [tool.setuptools]
 py-modules = ["safe_rl_action_gate"]
+packages = ["control_lab"]
