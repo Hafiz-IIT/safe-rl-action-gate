@@ -63,7 +63,7 @@ def step(state: State, action: Action, dt: float = 1.0) -> State:
 
 
 class ActionGate:
-    def __init__(self, constraints: Mapping[str, Constraint], dt: float = 1.0):
+    def __init__(self, constraints: Mapping[str, Constraint], dt: float = 1.0, substeps: int = 1):
         if not isinstance(constraints, Mapping) or not constraints:
             raise ValueError("constraints must be a non-empty mapping")
         for name, predicate in constraints.items():
@@ -74,27 +74,35 @@ class ActionGate:
         _finite_number(dt, "dt")
         if dt <= 0:
             raise ValueError("dt must be greater than zero")
+        if isinstance(substeps, bool) or not isinstance(substeps, int) or substeps < 1:
+            raise ValueError("substeps must be a positive integer")
         self.constraints = dict(constraints)
         self.dt = dt
+        self.substeps = substeps
 
     def violations(self, state: State, action: Action) -> tuple[str, ...]:
-        try:
-            next_state = step(state, action, self.dt)
-        except (TypeError, ValueError, OverflowError):
+        if not isinstance(state, State) or not isinstance(action, Action):
             return ("invalid_state_action_or_transition",)
-
-        violations = []
-        for name, predicate in self.constraints.items():
+        substep_dt = self.dt / self.substeps
+        current = state
+        violations: list[str] = []
+        for index in range(1, self.substeps + 1):
             try:
-                result = predicate(next_state)
-            except Exception:
-                violations.append(f"constraint_evaluation_error:{name}")
-                continue
-            if type(result) is not bool:
-                violations.append(f"constraint_non_boolean_result:{name}")
-            elif not result:
-                violations.append(name)
-        return tuple(violations)
+                current = step(current, action, substep_dt)
+            except (TypeError, ValueError, OverflowError):
+                return ("invalid_state_action_or_transition",)
+            for name, predicate in self.constraints.items():
+                try:
+                    result = predicate(current)
+                except Exception:
+                    violations.append(f"constraint_evaluation_error:{name}")
+                    continue
+                if type(result) is not bool:
+                    violations.append(f"constraint_non_boolean_result:{name}")
+                elif not result:
+                    violations.append(name if self.substeps == 1 else f"{name}@substep:{index}")
+        return tuple(dict.fromkeys(violations))
+
 
     def choose(
         self,
