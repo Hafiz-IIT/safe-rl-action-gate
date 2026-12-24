@@ -85,6 +85,26 @@ class ActionGateTests(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "only Action"):
             self.gate.choose(State(2, 0), Action(0), [object()])
 
+    def test_intermediate_substep_violation_blocks_action(self):
+        gate = ActionGate(
+            {"position_ceiling": lambda state: state.position <= 2.5},
+            dt=4.0,
+            substeps=4,
+        )
+        result = gate.choose(State(0.0, 3.0), Action(-1.0))
+        self.assertEqual(result.decision, GateDecision.BLOCK)
+        self.assertTrue(any("position_ceiling@substep:2" in item for item in result.violations))
+
+    def test_substeps_must_be_positive_integer(self):
+        for value in (0, -1, True, 1.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                ActionGate({"safe": lambda state: True}, substeps=value)
+
+    def test_single_substep_preserves_existing_violation_names(self):
+        gate = ActionGate({"position_ceiling": lambda state: state.position <= 0}, dt=1)
+        result = gate.choose(State(0, 1), Action(0))
+        self.assertIn("position_ceiling", result.violations)
+
 
 if __name__ == "__main__":
     unittest.main()
