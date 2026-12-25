@@ -95,6 +95,25 @@ class ActionGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bounded_constraints(min_position=0, max_position=10, max_abs_velocity=float("inf"))
 
+    def test_constraints_cannot_be_removed_through_original_mapping(self):
+        constraints = bounded_constraints(min_position=0, max_position=10, max_abs_velocity=2)
+        gate = ActionGate(constraints)
+        constraints.clear()
+        result = gate.choose(State(9, 0), Action(2), [Action(0)])
+        self.assertEqual(result.decision, GateDecision.SUBSTITUTE)
+
+    def test_constraint_exception_fails_closed(self):
+        gate = ActionGate({"sensor_guard": lambda state: 1 / 0})
+        result = gate.choose(State(0, 0), Action(0))
+        self.assertEqual(result.decision, GateDecision.BLOCK)
+        self.assertEqual(result.violations, ("constraint_error:sensor_guard",))
+
+    def test_non_boolean_constraint_result_fails_closed(self):
+        gate = ActionGate({"invalid_guard": lambda state: 1})
+        result = gate.choose(State(0, 0), Action(0))
+        self.assertEqual(result.decision, GateDecision.BLOCK)
+        self.assertEqual(result.violations, ("constraint_invalid:invalid_guard",))
+
 
 if __name__ == "__main__":
     unittest.main()
