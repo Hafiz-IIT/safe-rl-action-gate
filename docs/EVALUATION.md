@@ -19,3 +19,8 @@ How much safety benefit can an explicit runtime action gate provide before intro
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+## Executed one-step benchmark
+
+`run_gate_benchmark.py` evaluates 10,000 seeded synthetic state-action cases. It compares the raw requested action with the selected action after runtime gating and reports raw violation rate, intervention/substitution/block rates, and post-gate violations. CI archives per-seed and aggregate results. The experiment uses known deterministic constraints and a one-step model; zero observed post-gate violations do not establish formal safety, robustness to model error, or closed-loop safety.
