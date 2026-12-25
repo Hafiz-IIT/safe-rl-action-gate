@@ -1,0 +1,20 @@
+{
+  "experiment": "runtime_action_gate_10000_cases_v1",
+  "status": "completed",
+  "workflow_run": "https://github.com/Hafiz-IIT/safe-rl-action-gate/actions/runs/51773464577",
+  "artifact_name": "safe-rl-action-gate-benchmark",
+  "cases": 10000,
+  "raw_violations": 3986,
+  "raw_violation_rate": 0.3986,
+  "interventions": 3986,
+  "intervention_rate": 0.3986,
+  "substitutions": 3836,
+  "blocks": 150,
+  "post_gate_violations": 0,
+  "post_gate_violation_rate": 0,
+  "limitations": [
+    "one-step synthetic model",
+    "known deterministic constraints",
+    "no closed-loop or hardware validation"
+  ]
+}
