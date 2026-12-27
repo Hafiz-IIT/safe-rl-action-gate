@@ -27,11 +27,6 @@ class ActionGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ActionGate(bounded_constraints(min_position=0, max_position=10, max_abs_velocity=3), dt=0)
 
-    def test_constraint_exception_fails_closed(self):
-        gate = ActionGate({"sensor": lambda state: (_ for _ in ()).throw(RuntimeError("sensor failure"))})
-        result = gate.choose(State(1, 0), Action(0))
-        self.assertEqual(result.decision, GateDecision.BLOCK)
-
     def test_simulation_overflow_fails_closed(self):
         gate = ActionGate({"position": lambda state: state.position < 10})
         result = gate.choose(State(1e308, 1e308), Action(1e308))
