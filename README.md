@@ -9,19 +9,20 @@ A small predictive runtime gate that checks candidate actions against state cons
 - fail-closed simulation and constraint error handling
 - pluggable one-step predictor, including first-order delayed actuator dynamics
 - one-step 10,000-case benchmark
-- closed-loop episode benchmark with immediate and delayed actuator models
+- 30-seed closed-loop episode benchmark with immediate and delayed actuator models
 - episode failure, task return, blocked duration and intervention metrics
 
-## Benchmarks
+## Executed results
 
-The one-step benchmark evaluates independent synthetic state-action cases. The episode benchmark compares:
-- immediate actuator without a gate and with a correctly specified gate
-- delayed actuator without a gate
-- delayed actuator with a delay-aware gate
-- delayed actuator with an intentionally misspecified immediate-model gate
+The 10,000-case one-step benchmark recorded 3,986 raw violations; the gate substituted 3,836 actions and blocked 150, with zero post-gate violations and zero false blocks.
 
-Initial states are paired across modes. The delayed model uses first-order actuator lag; this is a synthetic model, not an identified physical actuator.
+The episode benchmark used 30 seeds × 50 episodes per mode:
+- Immediate plant: failure rate 36.07% without a gate versus 0% with the correctly specified gate; success 63.93% versus 100%.
+- Delayed plant: failure rate 51.87% without a gate versus 23.73% with the delay-aware gate; task success 29.93% versus 52.20%.
+- Delayed plant with the intentionally misspecified immediate predictor: failure rate 48.53%, with no blocked steps.
+
+[Archived benchmark artifact](https://github.com/Hafiz-IIT/safe-rl-action-gate/actions/runs/52157291399).
 
 ## Limitations
 
-A finite benchmark with zero observed violations is not a formal safety proof. No sensor noise, state-estimation uncertainty, adversarial model error, physical system or robotics deployment is included.
+The delayed actuator is a synthetic first-order lag model. Even the delay-aware gate retained a 23.73% episode failure rate in this finite benchmark. A finite benchmark with zero observed violations is not a formal safety proof. No sensor noise, state-estimation uncertainty, adversarial model error, physical system or robotics deployment is included.
