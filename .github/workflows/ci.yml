@@ -21,14 +21,19 @@ jobs:
       - name: Run 10,000-case action-gate benchmark
         id: experiment
         run: python run_gate_benchmark.py
-      - name: Upload action-gate benchmark
-        if: steps.experiment.outcome == 'success'
+      - name: Run closed-loop delayed-actuator episode benchmark
+        id: episodes
+        run: python run_episode_benchmark.py
+      - name: Upload action-gate benchmark suite
+        if: steps.experiment.outcome == 'success' && steps.episodes.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: safe-rl-action-gate-benchmark
-          path: results/action_gate_10000_cases.json
+          name: safe-rl-action-gate-benchmark-suite
+          path: |
+            results/action_gate_10000_cases.json
+            results/action_gate_episode_benchmark.json
           if-no-files-found: error
           retention-days: 90
       - name: Fail workflow when tests or benchmark fail
-        if: steps.tests.outcome != 'success' || steps.experiment.outcome != 'success'
+        if: steps.tests.outcome != 'success' || steps.experiment.outcome != 'success' || steps.episodes.outcome != 'success'
         run: exit 1
