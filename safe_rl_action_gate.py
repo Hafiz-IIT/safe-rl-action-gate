@@ -28,10 +28,12 @@ class GateDecision(str, Enum):
 class State:
     position: float
     velocity: float
+    actuator_state: float = 0.0
 
     def __post_init__(self):
         _finite_number("position", self.position)
         _finite_number("velocity", self.velocity)
+        _finite_number("actuator_state", self.actuator_state)
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,7 @@ Constraint = Callable[[State], bool]
 
 
 def step(state: State, action: Action, dt: float = 1.0) -> State:
+    """Immediate-actuator double-integrator step."""
     if not isinstance(state, State) or not isinstance(action, Action):
         raise TypeError("step requires State and Action values")
     dt = _finite_number("dt", dt)
@@ -67,8 +70,29 @@ def step(state: State, action: Action, dt: float = 1.0) -> State:
     return State(position=position, velocity=velocity)
 
 
+def step_delayed(
+    state: State, action: Action, dt: float = 1.0, response: float = 0.25
+) -> State:
+    """First-order actuator lag; actuator_state is the previously applied acceleration."""
+    if not isinstance(state, State) or not isinstance(action, Action):
+        raise TypeError("step_delayed requires State and Action values")
+    dt = _finite_number("dt", dt)
+    response = _finite_number("response", response)
+    if dt <= 0 or not 0 < response <= 1:
+        raise ValueError("dt must be positive and response must be in (0, 1]")
+    applied = state.actuator_state + response * (action.acceleration - state.actuator_state)
+    velocity = state.velocity + applied * dt
+    position = state.position + velocity * dt
+    return State(position=position, velocity=velocity, actuator_state=applied)
+
+
 class ActionGate:
-    def __init__(self, constraints: dict[str, Constraint], dt: float = 1.0):
+    def __init__(
+        self,
+        constraints: dict[str, Constraint],
+        dt: float = 1.0,
+        predictor: Callable[[State, Action, float], State] = step,
+    ):
         dt = _finite_number("dt", dt)
         if dt <= 0:
             raise ValueError("dt must be positive")
@@ -77,8 +101,11 @@ class ActionGate:
             for name, predicate in constraints.items()
         ):
             raise ValueError("constraints must map non-empty names to callables")
+        if not callable(predictor):
+            raise ValueError("predictor must be callable")
         self._constraints = dict(constraints)
         self.dt = dt
+        self._predictor = predictor
 
     @property
     def constraints(self):
@@ -88,8 +115,10 @@ class ActionGate:
 
     def violations(self, state: State, action: Action) -> tuple[str, ...]:
         try:
-            next_state = step(state, action, self.dt)
-        except (ArithmeticError, ValueError):
+            next_state = self._predictor(state, action, self.dt)
+            if not isinstance(next_state, State):
+                return ("simulation_error",)
+        except Exception:
             return ("simulation_error",)
         violations = []
         for name, predicate in self._constraints.items():
