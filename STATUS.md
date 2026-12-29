@@ -8,6 +8,7 @@
 - 10,000-case one-step synthetic benchmark
 - 30-seed closed-loop episode benchmark: 50 episodes per seed, five gate/plant modes
 - episode failure, task return, blocked duration and intervention duration metrics
+- exact closed-form one-step scalar QP projection helper with infeasibility handling
 - deterministic tests and CI artifact outputs
 
 ## Executed results
