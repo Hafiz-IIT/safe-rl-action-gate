@@ -9,6 +9,7 @@
 - 30-seed closed-loop episode benchmark: 50 episodes per seed, five gate/plant modes
 - episode failure, task return, blocked duration and intervention duration metrics
 - exact closed-form one-step scalar QP projection helper with infeasibility handling
+- matched one-step QP-versus-discrete-alternative benchmark runner; CI execution and artifact publication configured
 - deterministic tests and CI artifact outputs
 
 ## Executed results
