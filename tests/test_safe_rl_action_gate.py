@@ -6,6 +6,7 @@ from safe_rl_action_gate import (
     GateDecision,
     State,
     bounded_constraints,
+    project_action_qp,
 )
 
 
@@ -14,6 +15,35 @@ class ActionGateTests(unittest.TestCase):
         self.gate = ActionGate(
             bounded_constraints(min_position=0, max_position=10, max_abs_velocity=3)
         )
+
+
+    def test_qp_projection_returns_closest_feasible_one_step_action(self):
+        state = State(9, 1)
+        requested = Action(2, "unsafe")
+        selected = project_action_qp(
+            state, requested, min_position=0, max_position=10,
+            max_abs_velocity=3, dt=1, min_acceleration=-4, max_acceleration=4,
+        )
+        self.assertIsNotNone(selected)
+        self.assertAlmostEqual(selected.acceleration, 0.0)
+        self.assertEqual(selected.name, "qp_projected")
+        next_state = __import__("safe_rl_action_gate").step(state, selected, 1)
+        self.assertGreaterEqual(next_state.position, 0)
+        self.assertLessEqual(next_state.position, 10)
+        self.assertLessEqual(abs(next_state.velocity), 3)
+
+    def test_qp_projection_returns_none_when_one_step_constraints_infeasible(self):
+        selected = project_action_qp(
+            State(10, 3), Action(2), min_position=0, max_position=10,
+            max_abs_velocity=3, dt=1, min_acceleration=-2, max_acceleration=2,
+        )
+        self.assertIsNone(selected)
+
+    def test_qp_projection_rejects_invalid_bounds(self):
+        with self.assertRaises(ValueError):
+            project_action_qp(State(0, 0), Action(0), min_position=2, max_position=1, max_abs_velocity=3)
+        with self.assertRaises(ValueError):
+            project_action_qp(State(0, 0), Action(0), min_position=0, max_position=1, max_abs_velocity=-1)
 
     def test_empty_constraint_set_is_rejected(self):
         with self.assertRaises(ValueError):
