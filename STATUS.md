@@ -25,3 +25,8 @@ See [CI run 52157291399](https://github.com/Hafiz-IIT/safe-rl-action-gate/action
 
 ## Evidence boundary
 The delayed actuator is a synthetic first-order lag model. Gate-aware prediction assumes the delay model is known; the misspecified condition intentionally uses the immediate predictor on the delayed plant. Finite simulation is not formal safety verification, hardware validation or a real robotics deployment.
+
+
+## Matched one-step QP comparison
+
+CI run [52601130936](https://github.com/Hafiz-IIT/safe-rl-action-gate/actions/runs/52601130936) evaluated 30 seeds × 200 paired synthetic state/action cases. The discrete-alternative gate blocked 100/6,000 and substituted 2,310/6,000. The analytic QP projection was feasible in 5,974/6,000 (99.57%), with 26 infeasible cases and zero observed post-projection violations among feasible projections. Mean absolute intervention was 0.818 acceleration units for QP versus 1.129 for the discrete alternatives. This is a one-step comparison under the exact immediate model, not a closed-loop safety result.
