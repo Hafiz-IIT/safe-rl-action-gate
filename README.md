@@ -38,3 +38,8 @@ python -m unittest discover -s tests -v
 ```
 
 The runner evaluates the exact scalar one-step QP projection and the discrete-alternative gate on paired seeded states and requested actions. It reports QP infeasibility separately from feasible projections, along with post-projection constraint violations and intervention magnitude. The CI run [52601130936](https://github.com/Hafiz-IIT/safe-rl-action-gate/actions/runs/52601130936) executes the comparison and archives the result with the other benchmark outputs. This remains a one-step synthetic comparison, not a closed-loop QP-versus-gate study.
+
+
+### Matched one-step QP comparison (30 seeds × 200 cases)
+
+On 6,000 paired synthetic state/action cases, the discrete-alternative gate blocked 100 cases and substituted 2,310 actions. The analytic QP projection was feasible in 5,974 cases (99.57%) and infeasible in 26 (0.43%); it had zero observed post-projection violations among feasible projections. Mean absolute intervention was 0.818 acceleration units for QP versus 1.129 for the discrete-alternative gate. These are descriptive one-step results under the exact immediate model and declared bounds; infeasible cases remain failures to produce an action, and this is not a closed-loop comparison or a safety guarantee. [CI run 52601130936](https://github.com/Hafiz-IIT/safe-rl-action-gate/actions/runs/52601130936).
