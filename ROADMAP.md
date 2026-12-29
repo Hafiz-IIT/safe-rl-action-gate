@@ -9,11 +9,11 @@
 - [x] 10,000-case one-step synthetic benchmark
 - [x] 30-seed closed-loop benchmark across immediate, delayed and deliberately mismatched predictor modes
 - [x] Published benchmark limitations and a validation protocol in [EXPERIMENTAL_SCOPE.md](docs/EXPERIMENTAL_SCOPE.md)
+- [x] Matched one-step QP-versus-discrete-alternative comparison with infeasibility and intervention-magnitude reporting; CI executes and archives the result.
 
 ## Remaining research work (not yet implemented)
 1. Multi-step horizon checking and explicit feasibility reporting.
-2. [x] Implement matched one-step QP-versus-discrete-alternative comparison with infeasibility and intervention-magnitude reporting. CI executes and archives the result.
-3. Control-barrier-function baseline with stated assumptions.
+2. Control-barrier-function baseline with stated assumptions.
 4. Parameter and uncertainty sweeps: actuator response, plant mismatch, observation noise, delay, and constraint margins.
 5. Statistical uncertainty reporting and independent reproduction.
 6. Only after simulation evidence: evaluate on an independently identified plant or hardware testbed under a safety review.
