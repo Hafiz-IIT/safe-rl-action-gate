@@ -24,16 +24,20 @@ jobs:
       - name: Run closed-loop delayed-actuator episode benchmark
         id: episodes
         run: python run_episode_benchmark.py
+      - name: Run matched one-step QP projection comparison
+        id: qp
+        run: python run_qp_comparison.py
       - name: Upload action-gate benchmark suite
-        if: steps.experiment.outcome == 'success' && steps.episodes.outcome == 'success'
+        if: steps.experiment.outcome == 'success' && steps.episodes.outcome == 'success' && steps.qp.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: safe-rl-action-gate-benchmark-suite
           path: |
             results/action_gate_10000_cases.json
             results/action_gate_episode_benchmark.json
+            results/action_gate_qp_comparison.json
           if-no-files-found: error
           retention-days: 90
       - name: Fail workflow when tests or benchmark fail
-        if: steps.tests.outcome != 'success' || steps.experiment.outcome != 'success' || steps.episodes.outcome != 'success'
+        if: steps.tests.outcome != 'success' || steps.experiment.outcome != 'success' || steps.episodes.outcome != 'success' || steps.qp.outcome != 'success'
         run: exit 1
