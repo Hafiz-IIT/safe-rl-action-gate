@@ -6,7 +6,8 @@ A small predictive runtime gate that checks candidate actions against state cons
 - ALLOW / SUBSTITUTE / BLOCK decisions
 - position and velocity constraints
 - minimal-intervention action substitution
-- exact one-step scalar QP projection helper for the immediate double-integrator model (not yet a matched benchmark comparison)
+- exact one-step scalar QP projection helper for the immediate double-integrator model
+- paired one-step comparison runner against the discrete-alternative gate, with infeasibility and intervention metrics
 - fail-closed simulation and constraint error handling
 - pluggable one-step predictor, including first-order delayed actuator dynamics
 - one-step 10,000-case benchmark
