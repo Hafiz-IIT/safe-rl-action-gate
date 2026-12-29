@@ -12,7 +12,7 @@
 
 ## Remaining research work (not yet implemented)
 1. Multi-step horizon checking and explicit feasibility reporting.
-2. Optimization-based action projection (QP), with a matched baseline and infeasibility handling.
+2. Benchmark the new analytic one-step QP projection against the current candidate/substitution policy under matched conditions; include infeasibility and intervention-cost reporting.
 3. Control-barrier-function baseline with stated assumptions.
 4. Parameter and uncertainty sweeps: actuator response, plant mismatch, observation noise, delay, and constraint margins.
 5. Statistical uncertainty reporting and independent reproduction.
