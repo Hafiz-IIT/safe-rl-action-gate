@@ -7,6 +7,7 @@ from safe_rl_action_gate import (
     State,
     bounded_constraints,
     project_action_qp,
+    step,
 )
 
 
@@ -27,7 +28,7 @@ class ActionGateTests(unittest.TestCase):
         self.assertIsNotNone(selected)
         self.assertAlmostEqual(selected.acceleration, 0.0)
         self.assertEqual(selected.name, "qp_projected")
-        next_state = __import__("safe_rl_action_gate").step(state, selected, 1)
+        next_state = step(state, selected, 1)
         self.assertGreaterEqual(next_state.position, 0)
         self.assertLessEqual(next_state.position, 10)
         self.assertLessEqual(abs(next_state.velocity), 3)
