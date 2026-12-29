@@ -190,6 +190,55 @@ def bounded_constraints(
     }
 
 
+def project_action_qp(
+    state: State,
+    requested: Action,
+    *,
+    min_position: float,
+    max_position: float,
+    max_abs_velocity: float,
+    dt: float = 1.0,
+    min_acceleration: float = -4.0,
+    max_acceleration: float = 4.0,
+) -> Action | None:
+    """Exact 1-D quadratic projection for the immediate double-integrator model.
+
+    Solves min 0.5*(a-a_requested)^2 subject to one-step position, velocity
+    and acceleration bounds. The feasible set is an interval, so the QP has
+    the closed-form solution obtained by clipping the requested acceleration
+    to that interval. Returns None when no feasible one-step action exists.
+    This is a one-step baseline, not a multi-step safety guarantee.
+    """
+    if not isinstance(state, State) or not isinstance(requested, Action):
+        raise TypeError("project_action_qp requires State and Action values")
+    min_position = _finite_number("min_position", min_position)
+    max_position = _finite_number("max_position", max_position)
+    max_abs_velocity = _finite_number("max_abs_velocity", max_abs_velocity)
+    dt = _finite_number("dt", dt)
+    min_acceleration = _finite_number("min_acceleration", min_acceleration)
+    max_acceleration = _finite_number("max_acceleration", max_acceleration)
+    if min_position > max_position:
+        raise ValueError("position bounds must be ordered")
+    if max_abs_velocity < 0 or dt <= 0:
+        raise ValueError("max_abs_velocity must be non-negative and dt must be positive")
+    if min_acceleration > max_acceleration:
+        raise ValueError("acceleration bounds must be ordered")
+
+    velocity_lower = (-max_abs_velocity - state.velocity) / dt
+    velocity_upper = (max_abs_velocity - state.velocity) / dt
+    position_base = state.position + state.velocity * dt
+    position_scale = dt * dt
+    position_lower = (min_position - position_base) / position_scale
+    position_upper = (max_position - position_base) / position_scale
+
+    lower = max(min_acceleration, velocity_lower, position_lower)
+    upper = min(max_acceleration, velocity_upper, position_upper)
+    if not math.isfinite(lower) or not math.isfinite(upper) or lower > upper:
+        return None
+    selected = min(max(requested.acceleration, lower), upper)
+    return Action(selected, "qp_projected")
+
+
 if __name__ == "__main__":
     gate = ActionGate(
         bounded_constraints(min_position=0, max_position=10, max_abs_velocity=3)
