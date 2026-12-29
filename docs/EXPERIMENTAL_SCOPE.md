@@ -41,3 +41,8 @@ These are finite-sample simulation observations, not guarantees. The zero-failur
 - Add an independent implementation/reproduction of the benchmark and record environment/dependency versions.
 
 Until those experiments are complete, describe this as a **simulation research prototype**, not a verified safe-RL controller, formal safety mechanism, or deployment-ready system.
+
+
+## Analytic one-step QP baseline
+
+The `project_action_qp` helper solves the scalar one-step projection problem for the immediate double-integrator model by intersecting the acceleration intervals implied by position, velocity and actuator bounds, then clipping the requested acceleration to the feasible interval. The `run_qp_comparison.py` runner evaluates it on the same seeded states and requested actions as the discrete-alternative gate and reports infeasibility separately from feasible projections. This is an exact solution to the stated one-step scalar problem, not a multi-step MPC shield, control-barrier certificate, recursive-feasibility result or formal safety proof.
