@@ -28,3 +28,13 @@ The episode benchmark used 30 seeds × 50 episodes per mode:
 ## Limitations
 
 The delayed actuator is a synthetic first-order lag model. Even the delay-aware gate retained a 23.73% episode failure rate in this finite benchmark. A finite benchmark with zero observed violations is not a formal safety proof. No sensor noise, state-estimation uncertainty, adversarial model error, physical system or robotics deployment is included.
+
+
+## Reproduce the one-step QP comparison
+
+```bash
+python run_qp_comparison.py
+python -m unittest discover -s tests -v
+```
+
+The runner evaluates the exact scalar one-step QP projection and the discrete-alternative gate on paired seeded states and requested actions. It reports QP infeasibility separately from feasible projections, along with post-projection constraint violations and intervention magnitude. The CI run [52601130936](https://github.com/Hafiz-IIT/safe-rl-action-gate/actions/runs/52601130936) executes the comparison and archives the result with the other benchmark outputs. This remains a one-step synthetic comparison, not a closed-loop QP-versus-gate study.
